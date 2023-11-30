@@ -1,0 +1,1266 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>dpa: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/strick-j/cybr-dpa/pkg/dpa/client.go (96.5%)</option>
+				
+				<option value="file1">github.com/strick-j/cybr-dpa/pkg/dpa/connectors.go (100.0%)</option>
+				
+				<option value="file2">github.com/strick-j/cybr-dpa/pkg/dpa/discovery.go (100.0%)</option>
+				
+				<option value="file3">github.com/strick-j/cybr-dpa/pkg/dpa/oauth.go (0.0%)</option>
+				
+				<option value="file4">github.com/strick-j/cybr-dpa/pkg/dpa/policies.go (100.0%)</option>
+				
+				<option value="file5">github.com/strick-j/cybr-dpa/pkg/dpa/publickeys.go (100.0%)</option>
+				
+				<option value="file6">github.com/strick-j/cybr-dpa/pkg/dpa/service.go (100.0%)</option>
+				
+				<option value="file7">github.com/strick-j/cybr-dpa/pkg/dpa/settings.go (100.0%)</option>
+				
+				<option value="file8">github.com/strick-j/cybr-dpa/pkg/dpa/transport.go (89.5%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package dpa
+
+import (
+        "bytes"
+        "context"
+        "encoding/json"
+        "errors"
+        "fmt"
+        "io"
+        "log"
+        "net/http"
+        "net/http/httputil"
+)
+
+type Options struct {
+        ApiURL  string
+        Verbose bool
+}
+
+type Client struct {
+        httpClient *http.Client
+        options    *Options
+}
+
+var (
+        ErrUserAccessDenied = errors.New("you do not have access to the requested resource")
+        ErrNotFound         = errors.New("the requested resource not found")
+        ErrTooManyRequests  = errors.New("you have exceeded throttle")
+)
+
+func NewClient(httpClient *http.Client, options Options) *Client <span class="cov8" title="1">{
+        return &amp;Client{
+                httpClient: httpClient,
+                options:    &amp;options,
+        }
+}</span>
+
+// Basic Interface Definitions
+type HTTPClient interface {
+        Get(ctx context.Context, path string, v interface{}, e interface{}) error
+        Post(ctx context.Context, path string, payload interface{}, v interface{}, e interface{}) error
+        Put(ctx context.Context, path string, payload interface{}, v interface{}, e interface{}) error
+        Patch(ctx context.Context, path string, payload interface{}, v interface{}, e interface{}) error
+        Delete(ctx context.Context, path string, payload interface{}, v interface{}, e interface{}) error
+}
+
+func (c *Client) Get(ctx context.Context, path string, v interface{}, e interface{}) error <span class="cov8" title="1">{
+        req, err := c.newRequest(ctx, http.MethodGet, path, nil)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("failed to create GET request: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if err := c.doRequest(req, v, e); err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (c *Client) Post(ctx context.Context, path string, payload interface{}, v interface{}, e interface{}) error <span class="cov8" title="1">{
+        req, err := c.newRequest(ctx, http.MethodPost, path, payload)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("failed to create POST request: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if err := c.doRequest(req, v, e); err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (c *Client) Put(ctx context.Context, path string, payload interface{}, v interface{}, e interface{}) error <span class="cov8" title="1">{
+        req, err := c.newRequest(ctx, http.MethodPut, path, payload)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("failed to create PUT request: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if err := c.doRequest(req, v, e); err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (c *Client) Patch(ctx context.Context, path string, payload interface{}, v interface{}, e interface{}) error <span class="cov8" title="1">{
+        req, err := c.newRequest(ctx, http.MethodPatch, path, payload)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("failed to create PATCH request: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if err := c.doRequest(req, v, e); err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (c *Client) Delete(ctx context.Context, path string, payload interface{}, v interface{}, e interface{}) error <span class="cov8" title="1">{
+        req, err := c.newRequest(ctx, http.MethodDelete, path, payload)
+        if err != nil </span><span class="cov8" title="1">{
+                return fmt.Errorf("failed to create DELETE request: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if err := c.doRequest(req, v, e); err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func (c *Client) newRequest(ctx context.Context, method, path string, payload interface{}) (*http.Request, error) <span class="cov8" title="1">{
+        var reqBody io.Reader
+        if method != http.MethodGet </span><span class="cov8" title="1">{
+                if payload != nil </span><span class="cov8" title="1">{
+                        bodyBytes, err := json.Marshal(payload)
+                        if err != nil </span><span class="cov8" title="1">{
+                                return nil, fmt.Errorf("failed to marshal request body: %w", err)
+                        }</span>
+                        <span class="cov8" title="1">reqBody = bytes.NewReader(bodyBytes)</span>
+                }
+        }
+
+        <span class="cov8" title="1">req, err := http.NewRequest(method, fmt.Sprintf("%s%s", c.options.ApiURL, path), reqBody)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("failed to create HTTP request: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">if c.options.Verbose </span><span class="cov8" title="1">{
+                body, _ := httputil.DumpRequest(req, true)
+                log.Println(string(body))
+        }</span>
+
+        <span class="cov8" title="1">req = req.WithContext(ctx)
+        return req, nil</span>
+}
+
+func (c *Client) doRequest(r *http.Request, v interface{}, e interface{}) error <span class="cov8" title="1">{
+        resp, ok, err := c.do(r)
+        if err != nil </span><span class="cov8" title="1">{
+                return err
+        }</span>
+
+        <span class="cov8" title="1">if resp == nil </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">defer resp.Body.Close()
+
+        // If not OK try to decode response body into error interface
+        if !ok </span><span class="cov8" title="1">{
+                var buf bytes.Buffer
+                dec := json.NewDecoder(io.TeeReader(resp.Body, &amp;buf))
+                if err := dec.Decode(e); err != nil </span><span class="cov8" title="1">{
+                        return fmt.Errorf("could not parse response body: %w [%s:%s] %s", err, r.Method, r.URL.String(), buf.String())
+                }</span>
+                <span class="cov8" title="1">return nil</span>
+                // If OK try to decode response body into supplied response interface
+        } else<span class="cov8" title="1"> if ok </span><span class="cov8" title="1">{
+                switch v := v.(type) </span>{
+                case nil:<span class="cov8" title="1">
+                        return nil</span>
+                case *string:<span class="cov8" title="1">
+                        b, err := io.ReadAll(resp.Body)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return fmt.Errorf("could not read response body: %w [%s:%s]", err, r.Method, r.URL.String())
+                        }</span>
+                        <span class="cov8" title="1">*v = string(b)
+                        return nil</span>
+                default:<span class="cov8" title="1">
+                        var buf bytes.Buffer
+                        dec := json.NewDecoder(io.TeeReader(resp.Body, &amp;buf))
+                        if err := dec.Decode(v); err != nil </span><span class="cov8" title="1">{
+                                return fmt.Errorf("could not parse response body: %w [%s:%s] %s", err, r.Method, r.URL.String(), buf.String())
+                        }</span>
+                }
+                <span class="cov8" title="1">return nil</span>
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+func (c *Client) do(r *http.Request) (*http.Response, bool, error) <span class="cov8" title="1">{
+        resp, err := c.httpClient.Do(r)
+        if err != nil </span><span class="cov8" title="1">{
+                return nil, false, fmt.Errorf("failed to make request [%s:%s]: %w", r.Method, r.URL.String(), err)
+        }</span>
+
+        <span class="cov8" title="1">if c.options.Verbose </span><span class="cov8" title="1">{
+                body, _ := httputil.DumpResponse(resp, true)
+                log.Println(string(body))
+        }</span>
+
+        <span class="cov8" title="1">switch resp.StatusCode </span>{
+        case http.StatusOK,
+                http.StatusCreated,
+                http.StatusMultiStatus,
+                http.StatusNoContent:<span class="cov8" title="1">
+                return resp, true, nil</span>
+        case http.StatusBadRequest,
+                http.StatusUnauthorized,
+                http.StatusForbidden,
+                http.StatusNotFound,
+                http.StatusInternalServerError:<span class="cov8" title="1">
+                return resp, false, nil</span>
+        }
+
+        <span class="cov8" title="1">defer resp.Body.Close()
+
+        switch resp.StatusCode </span>{
+        case http.StatusTooManyRequests:<span class="cov8" title="1">
+                return nil, false, ErrTooManyRequests</span>
+        }
+
+        <span class="cov8" title="1">return nil, false, fmt.Errorf("failed to do request, %d status code received", resp.StatusCode)</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package dpa
+
+import (
+        "context"
+        "fmt"
+        "reflect"
+        "slices"
+        "time"
+
+        "github.com/strick-j/cybr-dpa/pkg/dpa/types"
+)
+
+var (
+        generateScriptResponse types.GenerateScriptResponse
+        errorResponse          types.ErrorResponse
+)
+
+// GenerateScript generates a request for a connector setup script
+// Body is optional, if nothing is provided a default script will be generated
+// The default script will be for a linux connector in AWS
+// Returns a GenerateScriptResponse or error if failed
+//
+// Example:
+//
+//        // Create Body for GenerateScript Request
+//        generateScriptRequest := struct {
+//                ConnectorOS   string `json:"connectorOs,omitempty"`
+//                ConnectorType string `json:"connectorType,omitempty"`
+//        }{
+//                "linux",
+//                "AWS"
+//        }
+//
+//        // Generate Script using existing Service and Client
+//        apps, dpaerr, err := s.GenerateScript(context.Background(), generateScriptRequest)
+//        if err != nil {
+//                log.Fatalf("Failed to generate connector script. %s", err)
+//                return
+//        }
+func (s *Service) GenerateScript(ctx context.Context, p interface{}) (*types.GenerateScriptResponse, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 10000*time.Millisecond)
+
+        if err := parameterValidation(p); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("generateScript: Parameter validation failed. %s", err)
+        }</span>
+
+        // Make request for connector setup script via service client
+        <span class="cov8" title="1">if err := s.client.Post(ctx, "/connectors/setup-script", p, &amp;generateScriptResponse, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("generateScript: Failed to retrieve script. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;generateScriptResponse, &amp;errorResponse, nil</span>
+}
+
+// Validates proper parameters were passed for the GenerateScript API endpoint
+func parameterValidation(p interface{}) error <span class="cov8" title="1">{
+        // Validate provided type
+        val := reflect.ValueOf(p)
+        if val.Kind() != reflect.Struct </span><span class="cov8" title="1">{
+                return fmt.Errorf("parameterValidation: Invalid type provided %s. Must be a struct", val.Kind())
+        }</span>
+
+        // Validate provided fields
+        <span class="cov8" title="1">field1 := val.FieldByName("ConnectorOS")
+        field2 := val.FieldByName("ConnectorType")
+        if !field1.IsValid() || !field2.IsValid() </span><span class="cov8" title="1">{
+                return fmt.Errorf("parameterValidation: Invalid fields provided %s, %s. Must be ConnectorOS and ConnectorType", val.Field(0).String(), val.Field(1).String())
+        }</span>
+
+        // Validate provided values
+        <span class="cov8" title="1">validOS := []string{"linux", "windows", "darwin"}
+        validType := []string{"AWS", "AZURE", "GCP", "ON-PREMISE"}
+
+        // Validate provided  Connector OS
+        containsOs := slices.Contains(validOS, val.FieldByName("ConnectorOS").String())
+        if !containsOs </span><span class="cov8" title="1">{
+                return fmt.Errorf("parameterValidation: Invalid Connector OS provided %s. Valid options are linux, windows, darwin", val.FieldByName("ConnectorOS").String())
+        }</span>
+
+        // Validate provided Connector Type
+        <span class="cov8" title="1">containsType := slices.Contains(validType, val.FieldByName("ConnectorType").String())
+        if !containsType </span><span class="cov8" title="1">{
+                return fmt.Errorf("parameterValidation: Invalid Connector Type provided %s. Valid options are AWS, AZURE, GCP, ON-PREMISE", val.FieldByName("ConnectorType").String())
+        }</span>
+
+        <span class="cov8" title="1">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package dpa
+
+import (
+        "context"
+        "fmt"
+        "net/url"
+        "reflect"
+        "time"
+
+        "github.com/strick-j/cybr-dpa/pkg/dpa/types"
+)
+
+var (
+        targetSetActivityResponse types.TargetSetActivityResponse
+        listTargetSetResponse     types.ListTargetSetResponse
+)
+
+// ListTargetSets returns a list of target sets
+// Query parameters can be used to filter the results and are optional
+// Valid query parameter keys are:
+//   - b64StartKey - Next page to retrieve if last response returned a value for
+//
+// b64_last_evaluated_key
+//   - name - Target set name to filter with, in wildcard format
+//   - strongAccountId - Strong account ID to filter target sets list with
+//
+// Returns types.ListTargetSetesponse or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure
+//
+// Example:
+//
+//        // List Target Sets with query
+//        query := map[string]string{"name":"example.com"}
+//
+//        resp, errResp, err := s.ListTargetSets(context.Background(), query)
+//        if err != nil {
+//                log.Fatalf("Failed to list target sets. %s", err)
+//                return
+//        }
+func (s *Service) ListTargetSets(ctx context.Context, query interface{}) (*types.ListTargetSetResponse, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        var path string
+
+        // Check if query parameters were passed
+        if query != nil </span><span class="cov8" title="1">{
+                // Check to see if query was passed as map[string]string
+                v, ok := query.(map[string]string)
+                if !ok </span><span class="cov8" title="1">{
+                        defer cancelCtx()
+                        return nil, nil, fmt.Errorf("getPublicKey: Please pass query parameters via map[string]string")
+                }</span>
+
+                // Parse query parameters
+                <span class="cov8" title="1">q := url.Values{}
+                for a, b := range v </span><span class="cov8" title="1">{
+                        if len(b) != 0 </span><span class="cov8" title="1">{
+                                q.Add(a, b)
+                        }</span>
+                }
+                // Create path using query paramters and make request via service client
+                <span class="cov8" title="1">path = fmt.Sprintf("/discovery/targetsets?%s", q.Encode())</span>
+        } else<span class="cov8" title="1"> if query == nil </span><span class="cov8" title="1">{
+                // Create path with no query parameters
+                path = "/discovery/targetsets"
+        }</span>
+
+        <span class="cov8" title="1">if err := s.client.Get(ctx, path, &amp;listTargetSetResponse, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getTargetSet: Failed to retrieve Target Sets. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;listTargetSetResponse, &amp;errorResponse, nil</span>
+}
+
+// AddTargetSet adds a target set or multiple target sets
+// The request body should be a struct containing an array of target sets
+// Struct is defined in pkg/cybr/dpa/types/dicovery.go as TargetSetMapping
+//
+// Returns types.TargetSetActivityResponse or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure
+//
+// Example:
+//
+//        // TargetSet Struct
+//        payload := types.TargetSetMapping{
+//                StrongAccountID: "string",
+//                TargetSets: []types.TargetSets{
+//                        Name: "string",
+//                        Description: "string",
+//                        ProvisionFormat: "string",
+//                        EnableCertificateValidation: bool,
+//                        SecretType: "string",
+//                        SecretID: "string",
+//                        Type: "string",
+//                },
+//        }
+//
+//        resp, dpaerr, err := s.ListTargetSets(context.Background(), payload)
+//        if err != nil {
+//                log.Fatalf("Failed to add target sets. %s", err)
+//                return
+//        }
+func (s *Service) AddTargetSet(ctx context.Context, p interface{}) (*types.TargetSetActivityResponse, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Verify interface is of proper type
+        val := reflect.ValueOf(p)
+        if val.Kind() != reflect.Struct </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("addTargetSet: Invalid type provided. Expected struct of type types.TargetSetMapping")
+        }</span>
+
+        // Make request to add policy via service client
+        <span class="cov8" title="1">if err := s.client.Post(ctx, "/discovery/targetsets", p, &amp;targetSetActivityResponse, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("addTargetSet: Failed to add Target Set. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;targetSetActivityResponse, &amp;errorResponse, nil</span>
+}
+
+// DeleteTargetSet provides the ability to delete target sets
+// The request body should be an array of target set names
+//
+//        ["targetset1", "targetset2"]
+//
+// Returns types.TargetSetActivityResponse or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure
+//
+// Example:
+//
+//        // Create body for DeleteTargetSet Request
+//        payload := []string{"targetsetid1","targetsetid2"}
+//
+//        // Delete Target Sets using slice
+//        resp, dpaerr, err := s.DeleteTargetSet(context.Background(), payload)
+//        if err != nil {
+//                log.Fatalf("Failed to delete target sets. %s", err)
+//                return
+//        }
+func (s *Service) DeleteTargetSet(ctx context.Context, p interface{}) (*types.TargetSetActivityResponse, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Verify interface is of proper type
+        val := reflect.ValueOf(p)
+        if val.Kind() != reflect.Slice </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("deleteTargetSet: Invalid type provided. Expected slice of target sets to delete")
+        }</span>
+
+        // Make request to delete target set(s) via service client
+        <span class="cov8" title="1">path := "/discovery/targetsets/bulk"
+        if err := s.client.Delete(ctx, path, p, &amp;targetSetActivityResponse, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("deleteTargetSet: Failed to delete target set. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;targetSetActivityResponse, &amp;errorResponse, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package dpa
+
+import (
+        "context"
+        "fmt"
+
+        "golang.org/x/oauth2"
+        "golang.org/x/oauth2/clientcredentials"
+)
+
+type clientCredsTokenSource struct {
+        ctx  context.Context
+        conf *clientcredentials.Config
+}
+
+// OauthCredClient returns a validated Oauth2 Authentication Token based on the following provided information:
+//
+//        clientID - Username for the Application (e.g. "identity-privilege-integration-user$@example.com")
+//        clientSecret - Password for the Application Service User
+//        clientAppID - Application ID for the Oauth2 Application
+//        clientURL - URL for the Application (e.g. "example.cyberark.cloud")
+//        scope - Scope for the application (e.g. "dpa")
+//
+// Returns an oauth2.Token or error
+func OauthCredClient(clientID, clientSecret, clientAppID, clientURL string, scope []string) (*oauth2.Token, error) <span class="cov0" title="0">{
+        // Establish oauth2/clientcredentials config with user provided data
+        var credentialConfig = clientcredentials.Config{
+                ClientID:     clientID,
+                ClientSecret: clientSecret,
+                TokenURL:     "https://" + clientURL + "/oauth2/token/" + clientAppID,
+                AuthStyle:    0,
+                Scopes:       scope,
+        }
+
+        // Create tokenSource with provided configuration info
+        ts := &amp;clientCredsTokenSource{
+                ctx:  context.Background(),
+                conf: &amp;credentialConfig,
+        }
+
+        // Request new token from server using Client Credentials
+        authToken, err := ts.conf.Token(context.Background())
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to obtain Oauth2 Token %w", err)
+        }</span>
+
+        <span class="cov0" title="0">return authToken, nil</span>
+}
+
+// OauthPlatformToken returns a validated Oauth2 Authentication Token based on the following provided information:
+//
+//        clientID - Username for the Application (e.g. "identity-privilege-integration-user$@example.com")
+//        clientSecret - Password for the Application Service User
+//        clientURL - URL for the Application (e.g. "example.cyberark.cloud")
+//
+// Returns an oauth2.Token or error
+func OauthPlatformToken(clientID, clientSecret, clientURL string) (*oauth2.Token, error) <span class="cov0" title="0">{
+        // Establish oauth2/clientcredentials config with user provided data
+        var credentialConfig = clientcredentials.Config{
+                ClientID:     clientID,
+                ClientSecret: clientSecret,
+                TokenURL:     "https://" + clientURL + "/oauth2/platformtoken",
+                AuthStyle:    0,
+        }
+
+        // Create tokenSource with provided configuration info
+        ts := &amp;clientCredsTokenSource{
+                ctx:  context.Background(),
+                conf: &amp;credentialConfig,
+        }
+
+        // Request new token from server using Client Credentials
+        authToken, err := ts.conf.Token(context.Background())
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to obtain Oauth2 Token %w", err)
+        }</span>
+
+        <span class="cov0" title="0">return authToken, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package dpa
+
+import (
+        "context"
+        "fmt"
+        "reflect"
+        "time"
+
+        "github.com/strick-j/cybr-dpa/pkg/dpa/types"
+)
+
+var (
+        deletePolicy string
+
+        addPolicy    types.AddPolicy
+        listPolicies types.ListPolicies
+        getPolicy    types.Policy
+        policy       types.Policy
+)
+
+// ListPolicies returns all of the currently configured policies
+// Returns types.ListPolicies or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure
+//
+// Example:
+//
+//        resp, dpaerr, err := s.ListPolicies(context.Background())
+//        if err != nil {
+//                log.Fatalf("Failed to list policies. %s", err)
+//                return
+//        }
+func (s *Service) ListPolicies(ctx context.Context) (*types.ListPolicies, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+        if err := s.client.Get(ctx, "/access-policies", &amp;listPolicies, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("listPolicies: Failed to get access policies. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;listPolicies, &amp;errorResponse, nil</span>
+}
+
+// GetPolicy returns a specific policy
+// Returns types.Policy or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure
+//
+// Example:
+//
+//        policyID := "c12f982a-ab1a-12ab-1a31-f221aa31836b"
+//        resp, dpaerr, err := s.ListPolicies(context.Background(), policyID)
+//        if err != nil {
+//                log.Fatalf("Failed to list policies. %s", err)
+//                return
+//        }
+func (s *Service) GetPolicy(ctx context.Context, i string) (*types.Policy, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Check if policy name is empty
+        if len(i) == 0 </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getPolicy: Policy name cannot be empty")
+        }</span>
+
+        // Create path and get policy using policy id
+        <span class="cov8" title="1">path := fmt.Sprintf("/access-policies/%s", i)
+        if err := s.client.Get(ctx, path, &amp;getPolicy, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("lgetPolicies: Failed to get access policy. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;getPolicy, &amp;errorResponse, nil</span>
+}
+
+// Add Policy creates a new policy
+// Expects a struct of type types.Policy
+// Returns types.AddPolicy or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure.
+//
+// Example:
+//
+//        // Fill out policy Information
+//        validSamplePolicy := types.Policy{
+//                PolicyName: "Test Policy",
+//                Status:     "Enabled",
+//                ProvidersData: types.ProvidersData{
+//                        Aws: types.Aws{
+//                                Regions:    []string{"us-east-1"},
+//                                Tags:       []types.Tags{},
+//                                VpcIds:     []string{},
+//                                AccountIds: []string{},
+//                                },
+//                        },
+//                StartDate: "2024-01-10",
+//                EndDate:   "2025-01-10",
+//                UserAccessRules: []types.UserAccessRules{
+//                        {
+//                                RuleName: "Example Rule",
+//                                UserData: types.UserData{
+//                                        Roles: []types.Roles{
+//                                                {
+//                                                        Name: "Example Role",
+//                                                },
+//                                        },
+//                                },
+//                                ConnectionInformation: types.ConnectionInformation{
+//                                ConnectAs: types.ConnectAs{
+//                                        Aws: types.ConnectAsAws{
+//                                                SSH: "ec2-user",
+//                                                },
+//                                        },
+//                                GrantAccess: 3,
+//                                IdleTime:    10,
+//                                DaysOfWeek:  []string{"Mon", "Tue"},
+//                                FullDays:    true,
+//                                TimeZone:    "Asia/Jerusalem",
+//                                },
+//                        },
+//                },
+//        }
+//
+//        resp, dpaerr, err := s.AddPolicy(context.Background(), validSamplePolicy)
+//        if err != nil {
+//                log.Fatalf("Failed to add policy. %s", err)
+//                return
+//        }
+func (s *Service) AddPolicy(ctx context.Context, p interface{}) (*types.AddPolicy, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Validate provided type
+        val := reflect.ValueOf(p)
+        if val.Kind() != reflect.Struct </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("addPolicy: Invalid type provided. Expected struct of format types.Policy")
+        }</span>
+
+        // Make request to add policy via service client
+        <span class="cov8" title="1">if err := s.client.Post(ctx, "/access-policies", p, &amp;addPolicy, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("addPolicy: Failed to add policy. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;addPolicy, &amp;errorResponse, nil</span>
+}
+
+// Update Policy replaces an existing policy
+// Expects a struct of type types.Policy and a string with the policy ID.
+// Note: The policy ID in the request body must match the policy ID in the path.
+//
+// Returns types.Policy or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure.
+//
+// Example:
+//
+//        // Fill out policy Information
+//        validSamplePolicy := types.Policy{
+//                PolicyName: "Test Policy",
+//                PolicyId: "c12f982a-ab1a-12ab-1a31-f221aa31836a"
+//                Status:     "Enabled",
+//                ProvidersData: types.ProvidersData{
+//                        Aws: types.Aws{
+//                                Regions:    []string{"us-east-1"},
+//                                Tags:       []types.Tags{},
+//                                VpcIds:     []string{},
+//                                AccountIds: []string{},
+//                                },
+//                        },
+//                StartDate: "2024-01-10",
+//                EndDate:   "2025-01-10",
+//                UserAccessRules: []types.UserAccessRules{
+//                        {
+//                                RuleName: "Example Rule",
+//                                UserData: types.UserData{
+//                                        Roles: []types.Roles{
+//                                                {
+//                                                        Name: "Example Role",
+//                                                },
+//                                        },
+//                                },
+//                                ConnectionInformation: types.ConnectionInformation{
+//                                ConnectAs: types.ConnectAs{
+//                                        Aws: types.ConnectAsAws{
+//                                                SSH: "ec2-user",
+//                                                },
+//                                        },
+//                                GrantAccess: 3,
+//                                IdleTime:    10,
+//                                DaysOfWeek:  []string{"Mon", "Tue"},
+//                                FullDays:    true,
+//                                TimeZone:    "Asia/Jerusalem",
+//                                },
+//                        },
+//                },
+//        }
+//
+//        resp, dpaerr, err := s.UpdatePolicy(context.Background(), validSamplePolicy)
+//        if err != nil {
+//                log.Fatalf("Failed to update policy. %s", err)
+//                return
+//        }
+func (s *Service) UpdatePolicy(ctx context.Context, p interface{}, i string) (*types.Policy, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Check if policy name is empty
+        if len(i) == 0 </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("updatePolicy: Policy id cannot be empty")
+        }</span>
+
+        // Validate provided type
+        <span class="cov8" title="1">val := reflect.ValueOf(p)
+        if val.Kind() != reflect.Struct </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("updatePolicy: Invalid type provided. Expected struct of format types.Policy")
+        }</span>
+
+        // Create path and get policy using policy id
+        <span class="cov8" title="1">path := fmt.Sprintf("/access-policies/%s", i)
+
+        // Make request to add policy via service client
+        if err := s.client.Post(ctx, path, p, &amp;policy, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("updatePolicy: Failed to add policy. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;policy, &amp;errorResponse, nil</span>
+}
+
+// DeletePolicy deletes a specific policy
+// Returns no response if succesfull or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure.
+//
+// Example:
+//
+//        policyID := "c12f982a-ab1a-12ab-1a31-f221aa31836a"
+//
+//        resp, err := s.DeletePolicy(context.Background(),policyID)
+//        if err != nil {
+//                log.Fatalf("Failed to delete policy. %s", err)
+//                return
+//        }
+func (s *Service) DeletePolicy(ctx context.Context, p string) (*types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Make request to delete policy via service client
+        path := fmt.Sprintf("/access-policies/%s", p)
+        if err := s.client.Delete(ctx, path, nil, &amp;deletePolicy, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, fmt.Errorf("deletepolicy: Failed to delete policy. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;errorResponse, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package dpa
+
+import (
+        "context"
+        "fmt"
+        "net/url"
+        "time"
+
+        "github.com/strick-j/cybr-dpa/pkg/dpa/types"
+)
+
+// Local variables for the package
+var (
+        publicKey       string
+        publicKeyScript types.PublicKeyScript
+)
+
+// GetPublicKey returns the public key for the DPA Workspace
+// Expects an ordered map of the query parameters
+// Returns a PublicKey, DPA Error Response, or generic error if failed.
+//
+// Example:
+//
+//        // Create query for GetPublicKey
+//        query := map[string]string{"workspaceId":"12347578363","workspaceType":"AWS"}
+//
+//        // Call GetPublicKey wtih query
+//        apps, dpaerr, err := s.GetPublicKey(context.Background(), query)
+//        if err != nil {
+//                log.Fatalf("Failed to retrieve public key. %s", err)
+//                return
+//        }
+func (s *Service) GetPublicKey(ctx context.Context, query interface{}) (*types.PublicKey, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Check to see if query was passed as map[string]string
+        v, ok := query.(map[string]string)
+        if !ok </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getPublicKey: Please pass query parameters via map[string]string")
+        }</span>
+
+        // Validate both query parameters were provided. If not, return error
+        <span class="cov8" title="1">if len(v) != 2 </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getPublicKey: Missing required parameters")
+        }</span>
+
+        // Parse query parameters
+        <span class="cov8" title="1">q := url.Values{}
+        for a, b := range v </span><span class="cov8" title="1">{
+                q.Add(a, b)
+        }</span>
+
+        // Create URL and make request via service client
+        <span class="cov8" title="1">path := fmt.Sprintf("/public-keys?%s", q.Encode())
+        if err := s.client.Get(ctx, path, &amp;publicKey, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getPublicKey: Failed to retrieve public key. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;types.PublicKey{PublicKey: publicKey}, &amp;errorResponse, nil</span>
+}
+
+// GetPublicKeyScript returns the public key script for the DPA Workspace
+// Expects an ordered map of the query parameters
+// Returns a PublicKeyScript, DPA Error Response, or generic error if failed.
+//
+// Example:
+//
+//        // Create query for GetPublicKeyScript
+//        query := map[string]string{"workspaceId":"12347578363","workspaceType":"AWS"}
+//
+//        // Call GetPublicKeyScript wtih query
+//        apps, dpaerr, err := s.GetPublicKeyScript(context.Background(), query)
+//        if err != nil {
+//                log.Fatalf("Failed to generate public key script. %s", err)
+//                return
+//        }
+func (s *Service) GetPublicKeyScript(ctx context.Context, query interface{}) (*types.PublicKeyScript, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Check to see if query was passed as map[string]string
+        v, ok := query.(map[string]string)
+        if !ok </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getPublicKey: Please pass query parameters via map[string]string")
+        }</span>
+
+        // Validate query parameters were provided. If not, return error
+        <span class="cov8" title="1">if len(v) != 2 </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getPublicKeyScript: Missing required parameters")
+        }</span>
+
+        // Parse query parameters
+        <span class="cov8" title="1">q := url.Values{}
+        for a, b := range v </span><span class="cov8" title="1">{
+                q.Add(a, b)
+        }</span>
+
+        // Create path and make request via service client
+        <span class="cov8" title="1">path := fmt.Sprintf("/public-keys/scripts?%s", q.Encode())
+        if err := s.client.Get(ctx, path, &amp;publicKeyScript, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getPublicKeyScript: Failed to retrieve public key installation script. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;publicKeyScript, &amp;errorResponse, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package dpa
+
+import (
+        "fmt"
+        "net/http"
+
+        "golang.org/x/oauth2"
+)
+
+type Service struct {
+        client *Client
+}
+
+func NewService(clientURL, clientApiEndpoint string, verbose bool, authToken *oauth2.Token) (*Service, error) <span class="cov8" title="1">{
+        // Validate Bearer Token was provided
+        tokenType := authToken.Type()
+        if tokenType != "Bearer" </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("dpa: invalid token type provided %s, expected type is bearer token", tokenType)
+        }</span>
+
+        // Validate Bearer Token is still valid
+        <span class="cov8" title="1">if !authToken.Valid() </span><span class="cov8" title="1">{
+                return nil, fmt.Errorf("dpa: token is invalid")
+        }</span>
+
+        <span class="cov8" title="1">tr := &amp;Transport{
+                Source: oauth2.StaticTokenSource(&amp;oauth2.Token{
+                        AccessToken: authToken.AccessToken,
+                        TokenType:   authToken.TokenType,
+                        Expiry:      authToken.Expiry,
+                }),
+        }
+
+        return &amp;Service{
+                client: NewClient(
+                        &amp;http.Client{Transport: tr},
+                        Options{
+                                ApiURL:  fmt.Sprintf("%s/%s", clientURL, clientApiEndpoint),
+                                Verbose: verbose,
+                        },
+                ),
+        }, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package dpa
+
+import (
+        "context"
+        "fmt"
+        "reflect"
+        "time"
+
+        "github.com/strick-j/cybr-dpa/pkg/dpa/types"
+)
+
+var (
+        settings       types.Settings
+        featureSetting types.FeatureSetting
+)
+
+// ListSettings provides all settings as a response.
+// Returns a types.Settings response or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure
+//
+// Example:
+//
+//        // List Settings
+//        resp, dpaerr, err := s.ListSettings(context.Background())
+//        if err != nil {
+//                log.Fatalf("Failed to retrieve settings. %s", err)
+//                return
+//        }
+func (s *Service) ListSettings(ctx context.Context) (*types.Settings, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Make request for settings via service client
+        if err := s.client.Get(ctx, "/settings", &amp;settings, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getSettings: Failed to retrieve settings. %s", err)
+        }</span>
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;settings, &amp;errorResponse, nil</span>
+}
+
+// ListSettingsFeature provides a specific setting reponse.
+// Valid input strings are:
+// 'MFA_CACHING', 'STANDING_ACCESS', 'SSH_COMMAND_AUDIT', 'RDP_FILE_TRANSFER', 'CERTIFICATE_VALIDATION'
+//
+// Returns a types.Settings response or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure
+//
+// Example:
+//
+//        // List Settings Feature
+//        resp, dpaerr, err := s.ListSettingsFeature(context.Background(), "MFA_CACHING")
+//        if err != nil {
+//                log.Fatalf("Failed to retrieve setting. %s", err)
+//                return
+//        }
+func (s *Service) ListSettingsFeature(ctx context.Context, f string) (*types.FeatureSetting, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Make request for specific setting via service client
+        if err := s.client.Get(ctx, fmt.Sprintf("%s/%s", "/settings", f), &amp;featureSetting, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("getSettings: Failed to retrieve settings. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;featureSetting, &amp;errorResponse, nil</span>
+}
+
+// UpdateSettings updates the settings for the DPA instance
+// Expects a struct of type types.Settings
+// Returns a types.Settings response or types.ErrorResponse based on the
+// response from the API. An error is returned on request failure
+//
+// Example:
+//
+//        // Create Body for UpdateSettings Request
+//        updateSettingsRequest := struct {
+//                IsMfaCachingEnabled  bool `json:"isMfaCachingEnabled,omitempty"`
+//                KeyExpirationTimeSec int  `json:"keyExpirationTimeSec,omitempty"`
+//        }{
+//                true,
+//                3600
+//        }
+//
+//        // Update settings using created struct
+//        resp, dpaerr, err := s.UpdateSettings(context.Background(), updateSettingsRequest)
+//        if err != nil {
+//                log.Fatalf("Failed to update settings. %s", err)
+//                return
+//        }
+func (s *Service) UpdateSettings(ctx context.Context, p interface{}) (*types.Settings, *types.ErrorResponse, error) <span class="cov8" title="1">{
+        // Set a timeout for the request
+        ctx, cancelCtx := context.WithTimeout(ctx, 5*time.Second)
+
+        // Validate provided type
+        val := reflect.ValueOf(p)
+        if val.Kind() != reflect.Struct </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("updateSettings: Invalid type provided. Expected struct of format types.Settings")
+        }</span>
+
+        // Make request to update settings via service client
+        <span class="cov8" title="1">if err := s.client.Patch(ctx, "/settings", p, &amp;settings, &amp;errorResponse); err != nil </span><span class="cov8" title="1">{
+                defer cancelCtx()
+                return nil, nil, fmt.Errorf("updateSettings: Failed to update settings. %s", err)
+        }</span>
+
+        <span class="cov8" title="1">defer cancelCtx()
+        return &amp;settings, &amp;errorResponse, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package dpa
+
+import (
+        "errors"
+        "net/http"
+
+        "golang.org/x/oauth2"
+)
+
+// Transport is an http.RoundTripper that makes requests,
+// wrapping a base RoundTripper and adding an Authorization header
+// with a bearer token.
+//
+// Transport is a low-level mechanism.
+type Transport struct {
+        Source oauth2.TokenSource
+        Base   http.RoundTripper
+}
+
+func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) <span class="cov8" title="1">{
+        reqBodyClosed := false
+        if req.Body != nil </span><span class="cov8" title="1">{
+                defer func() </span><span class="cov8" title="1">{
+                        if !reqBodyClosed </span><span class="cov8" title="1">{
+                                req.Body.Close()
+                        }</span>
+                }()
+        }
+
+        <span class="cov8" title="1">if t.Source == nil </span><span class="cov8" title="1">{
+                return nil, errors.New("dpa: Transport's Source is nil")
+        }</span>
+
+        <span class="cov8" title="1">token, err := t.Source.Token()
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov8" title="1">r := req.Clone(req.Context()) // per RoundTripper contract
+        r.Header.Add("Content-Type", "application/json")
+        r.Header.Add("Accept", "application/json")
+        token.SetAuthHeader(r)
+
+        // req.Body is assumed to be closed by the base RoundTripper.
+        reqBodyClosed = true
+
+        return t.base().RoundTrip(r)</span>
+}
+
+func (t *Transport) base() http.RoundTripper <span class="cov8" title="1">{
+        if t.Base != nil </span><span class="cov0" title="0">{
+                return t.Base
+        }</span>
+        <span class="cov8" title="1">return http.DefaultTransport</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
